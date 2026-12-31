@@ -1,8 +1,8 @@
 1 ICON "icon.ico"
 
 1 VERSIONINFO
-FILEVERSION 0,1,1,0
-PRODUCTVERSION 0,1,1,0
+FILEVERSION 0,1,3,0
+PRODUCTVERSION 0,1,3,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -16,12 +16,12 @@ BEGIN
             VALUE "Comments", "链行电脑清理助手：找重复文件、大文件、旧安装包，只移到链行待删，永不直接删除"
             VALUE "CompanyName", "LinkGo Cleaner"
             VALUE "FileDescription", "链行电脑清理助手"
-            VALUE "FileVersion", "0.1.1"
+            VALUE "FileVersion", "0.1.3"
             VALUE "InternalName", "LinkGoCleaner"
             VALUE "LegalCopyright", "LinkGo Cleaner contributors"
-            VALUE "OriginalFilename", "LinkGo-Cleaner-Windows-0.1.1.exe"
+            VALUE "OriginalFilename", "LinkGo-Cleaner-Windows-0.1.3.exe"
             VALUE "ProductName", "链行电脑清理助手"
-            VALUE "ProductVersion", "0.1.1"
+            VALUE "ProductVersion", "0.1.3"
         END
     END
     BLOCK "VarFileInfo"

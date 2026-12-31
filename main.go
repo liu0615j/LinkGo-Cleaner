@@ -20,7 +20,7 @@ import (
 
 const (
 	AppName    = "链行电脑清理助手"
-	AppVersion = "0.1.1"
+	AppVersion = "0.1.3"
 	basePort   = 18771
 )
 
@@ -43,6 +43,9 @@ type app struct {
 	shortcuts   []shortcut
 	srv         *http.Server
 
+	showMu     sync.Mutex
+	showWindow func()
+
 	mu       sync.Mutex
 	scanID   int
 	scanning bool
@@ -54,16 +57,26 @@ type app struct {
 
 func main() {
 	noOpen := flag.Bool("no-open", false, "不自动打开面板（测试用）")
+	browserFlag := flag.Bool("browser", false, "改用系统浏览器打开面板（排查用）")
 	portFlag := flag.Int("port", basePort, "端口")
 	flag.Parse()
 
-	// 已有实例在运行就只打开它的面板，不再开第二个。
-	for p := *portFlag; p < *portFlag+10; p++ {
-		if pingInstance(p) {
-			if !*noOpen {
-				openURL(fmt.Sprintf("http://127.0.0.1:%d/", p))
+	// 已有新版独立窗口在运行就把它唤到前面，不再开第二个；
+	// 只有旧版在后台时不退回浏览器，直接开新版独立窗口（换个空端口）。
+	if !*noOpen && !*browserFlag {
+		for p := *portFlag; p < *portFlag+10; p++ {
+			if pingInstance(p) && showInstance(p) {
+				return
 			}
-			return
+		}
+	} else {
+		for p := *portFlag; p < *portFlag+10; p++ {
+			if pingInstance(p) {
+				if *browserFlag {
+					openURL(fmt.Sprintf("http://127.0.0.1:%d/", p))
+				}
+				return
+			}
 		}
 	}
 
@@ -92,13 +105,23 @@ func main() {
 	}
 
 	a.srv = &http.Server{Handler: a.routes()}
-	if !*noOpen {
-		go func() {
-			time.Sleep(300 * time.Millisecond)
-			openURL(fmt.Sprintf("http://127.0.0.1:%d/", a.port))
-		}()
+	go func() { _ = a.srv.Serve(ln) }()
+	url := fmt.Sprintf("http://127.0.0.1:%d/", a.port)
+	if *noOpen {
+		select {}
 	}
-	_ = a.srv.Serve(ln)
+	if *browserFlag {
+		openURL(url)
+		select {}
+	}
+	// 独立窗口打开面板，不进浏览器；关掉窗口就是退出软件。
+	dataDir := filepath.Join(configDir, "LinkGoCleaner")
+	if err := runPanelWindow(url, dataDir, a.registerShow); err != nil {
+		// 缺 WebView2 Runtime 时退回浏览器，软件照样能用。
+		openURL(url)
+		select {}
+	}
+	_ = a.srv.Close()
 }
 
 func newToken() string {
@@ -174,6 +197,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("/api/move", a.requireToken(a.handleMove))
 	mux.HandleFunc("/api/restore", a.requireToken(a.handleRestore))
 	mux.HandleFunc("/api/open-trash", a.requireToken(a.handleOpenTrash))
+	mux.HandleFunc("/api/window/show", a.handleWindowShow)
 	mux.HandleFunc("/api/exit", a.requireToken(a.handleExit))
 	return a.guardHost(mux)
 }
@@ -479,4 +503,33 @@ func writeErr(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(map[string]any{"error": msg})
+}
+
+// showInstance 请已运行的实例把独立窗口唤到前面；旧版没有这个接口返回 false。
+func showInstance(port int) bool {
+	client := &http.Client{Timeout: 800 * time.Millisecond}
+	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/api/window/show", port))
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
+}
+
+func (a *app) registerShow(show func()) {
+	a.showMu.Lock()
+	a.showWindow = show
+	a.showMu.Unlock()
+}
+
+func (a *app) handleWindowShow(w http.ResponseWriter, r *http.Request) {
+	a.showMu.Lock()
+	show := a.showWindow
+	a.showMu.Unlock()
+	if show == nil {
+		http.NotFound(w, r)
+		return
+	}
+	show()
+	writeJSON(w, map[string]any{"ok": true})
 }

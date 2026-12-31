@@ -3,17 +3,13 @@
 免费、开源的 Windows 小工具：找出一个文件夹里的**重复文件、大文件、旧安装包**，
 勾选后移到「链行待删」文件夹，确认不要了再自己删掉待删文件夹腾出空间。
 
-当前版本：0.1.1（Windows 单文件免安装版，未签名）
+当前版本：0.1.3（Windows 单文件免安装版，未签名）
 
-## 下载
-
-Windows 电脑下载 `LinkGo-Cleaner-Windows-0.1.1.exe`，双击打开（免安装，不会自己上桌面；第一次可能弹未签名提示，点「更多信息」→「仍要运行」）。
-
-下载页：https://github.com/liu0615j/LinkGo-Cleaner/releases/tag/v0.1.1
+下载：[Release v0.1.3](https://github.com/liu0615j/LinkGo-Cleaner/releases/tag/v0.1.3)
 
 ## 怎么用
 
-1. 双击 `LinkGo-Cleaner-Windows-0.1.1.exe`，浏览器会自动打开中文面板。
+1. 双击 `LinkGo-Cleaner-Windows-0.1.3.exe`，会打开自己的独立窗口中文面板（不进浏览器，没有地址栏）；关掉窗口就是退出软件，窗口大小和位置会记住。
 2. 点「下载」或「桌面」等快捷按钮选文件夹，也可以点「浏览…」自选，
    或者把文件夹路径粘贴到输入框里。
 3. 点「开始扫描」。大文件阈值默认 100 MB，旧安装包默认超过 180 天，都可以改。
@@ -24,7 +20,7 @@ Windows 电脑下载 `LinkGo-Cleaner-Windows-0.1.1.exe`，双击打开（免安�
 5. 点右下角「移到「链行待删」」，确认数量、大小和去向后点「确认移动」。
 6. 确认待删里的文件都不要了，点「打开「链行待删」文件夹」，把待删文件夹
    整个删掉，空间才真正腾出来。想反悔就点「恢复上次移动」，文件会放回原位。
-7. 用完点面板右上角「退出软件」。只关浏览器页面，软件还在后台运行。
+7. 用完关掉窗口就是退出软件，也可以点面板右上角「退出软件」。
 
 ## 安全规则（重要）
 
@@ -74,7 +70,7 @@ packaging/build-windows.sh
 ```
 
 脚本会跑 `go vet`、单元测试、Windows 交叉 vet，再用 GUI 子系统
-（无黑框）交叉编译出 `~/workspace/your_files/LinkGo-Cleaner-Windows-0.1.1.exe`。
+（无黑框）交叉编译出 `~/workspace/your_files/LinkGo-Cleaner-Windows-0.1.3.exe`。
 图标和版本信息在 `resource_windows_amd64.syso` 里（`versioninfo.rc` 是
 同样的版本信息留底，改版本时用 goversioninfo 带 `icon.ico` 重新生成）。
 
@@ -84,11 +80,7 @@ packaging/build-windows.sh
   结果正常；当时电脑很干净，什么都没移动，移动/恢复还没在真机试过。
 - 0.1.1 修了三处：换文件夹标签时进度条清零、旧清单清掉并提示还没扫描；
   疑似软件自己的重复文件不自动勾选；被占用等报错改中文。
-  这三处已做桌面自测（单元测试 + 面板逻辑测试）；换文件夹标签进度条清零、旧清单清掉已真机确认。移动/恢复还没在真机试过。
-
-## 许可证
-
-MIT License，见 [LICENSE](LICENSE)。
+  这三处已做桌面自测（单元测试 + 面板逻辑测试），等真机确认后再发布。
 
 ## 联系方式
 
@@ -97,3 +89,5 @@ MIT License，见 [LICENSE](LICENSE)。
 - 客服机器人：https://t.me/lianxing0615bot
 - 邮箱：0615liuj@gmail.com
 - 免费工具箱：https://lianxing-tools-0615.pages.dev/
+
+- 0.1.3 改独立窗口打开面板，不再用浏览器；关掉窗口就是退出，重复双击把已有窗口唤到前面，旧版在后台也不退回浏览器。
