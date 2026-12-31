@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>链行电脑清理助手</title>
+<link rel="icon" href="/icon.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #f2f6f5; color: #1f2a2e; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 110px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  header img { width: 52px; height: 52px; border-radius: 12px; }
+  header h1 { font-size: 26px; margin: 0; }
+  .ver { color: #5b6b70; font-size: 14px; margin-top: 2px; }
+  .spacer { flex: 1; }
+  button { font-family: inherit; font-size: 16px; border-radius: 10px; border: 1px solid #c4d2d0; background: #fff; color: #1f2a2e; padding: 10px 18px; cursor: pointer; }
+  button:hover { background: #eef5f4; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .primary { background: #0e7c6b; border-color: #0e7c6b; color: #fff; font-weight: bold; }
+  .primary:hover { background: #0a6a5b; }
+  .danger-outline { color: #b3261e; border-color: #e0a49f; }
+  .danger-outline:hover { background: #fdf0ef; }
+  .card { background: #fff; border: 1px solid #dde7e5; border-radius: 14px; padding: 18px; margin-top: 16px; }
+  .card h2 { margin: 0 0 6px; font-size: 19px; }
+  .hint { color: #5b6b70; font-size: 14px; line-height: 1.6; margin: 4px 0 12px; }
+  .safe { background: #eaf6f2; border: 1px solid #bfe3d8; border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.7; margin-top: 12px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .shortcut { padding: 10px 22px; font-size: 17px; }
+  .shortcut.active { background: #dff0ec; border-color: #0e7c6b; color: #0a5c4f; font-weight: bold; }
+  input[type="text"] { flex: 1; min-width: 260px; font-size: 16px; padding: 11px 12px; border: 1px solid #c4d2d0; border-radius: 10px; font-family: inherit; }
+  select { font-size: 16px; padding: 9px; border: 1px solid #c4d2d0; border-radius: 10px; font-family: inherit; background: #fff; }
+  label.opt { font-size: 15px; color: #33454a; }
+  .progress-wrap { display: none; margin-top: 14px; }
+  .bar { height: 14px; background: #e3ecea; border-radius: 7px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: #0e7c6b; transition: width .3s; }
+  .progress-text { font-size: 15px; margin-top: 8px; color: #33454a; word-break: break-all; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 12px; }
+  .tab.active { background: #0e7c6b; border-color: #0e7c6b; color: #fff; font-weight: bold; }
+  .summary { font-size: 16px; line-height: 1.8; }
+  .summary b { color: #0a5c4f; }
+  .item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 10px; border-top: 1px solid #e6eeec; }
+  .item input[type="checkbox"] { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: #0e7c6b; }
+  .item .main { flex: 1; min-width: 0; }
+  .item .name { font-size: 16px; font-weight: bold; word-break: break-all; }
+  .item .meta { font-size: 14px; color: #5b6b70; margin-top: 3px; word-break: break-all; line-height: 1.6; }
+  .item .size { font-size: 16px; font-weight: bold; color: #0a5c4f; white-space: nowrap; }
+  .badge { display: inline-block; font-size: 13px; padding: 1px 9px; border-radius: 20px; margin-left: 8px; vertical-align: 2px; }
+  .badge.keep { background: #dff0ec; color: #0a5c4f; border: 1px solid #9fd3c6; }
+  .badge.dup { background: #fff3e0; color: #8a5a00; border: 1px solid #f0d3a0; }
+  .badge.large { background: #e8eefc; color: #2b4a8a; border: 1px solid #b9c9ee; }
+  .badge.inst { background: #f3e8fd; color: #5b2b8a; border: 1px solid #d3b9ee; }
+  .badge.noauto { background: #fdf0ef; color: #b3261e; border: 1px solid #e0a49f; }
+  .group-title { font-size: 15px; font-weight: bold; color: #33454a; padding: 14px 10px 2px; }
+  .errors { font-size: 14px; color: #8a5a00; line-height: 1.7; word-break: break-all; }
+  .footer { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #dde7e5; padding: 12px 16px; display: none; }
+  .footer-inner { max-width: 1080px; margin: 0 auto; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .footer .sel { font-size: 17px; flex: 1; min-width: 240px; }
+  .footer .sel b { color: #0a5c4f; }
+  .msg { display: none; margin-top: 16px; border-radius: 12px; padding: 14px 16px; font-size: 16px; line-height: 1.7; white-space: pre-wrap; word-break: break-all; }
+  .msg.ok { display: block; background: #eaf6f2; border: 1px solid #bfe3d8; }
+  .msg.err { display: block; background: #fdf0ef; border: 1px solid #f0c4c0; color: #7a1a14; }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(20,40,38,.45); z-index: 10; }
+  .modal { background: #fff; border-radius: 16px; max-width: 560px; margin: 12vh auto 0; padding: 24px; }
+  .modal h3 { margin: 0 0 10px; font-size: 21px; }
+  .modal p { font-size: 16px; line-height: 1.8; margin: 6px 0; word-break: break-all; }
+  .modal .row { margin-top: 18px; justify-content: flex-end; }
+  .empty { color: #5b6b70; font-size: 16px; padding: 18px 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="/icon.png" alt="">
+    <div>
+      <h1>链行电脑清理助手</h1>
+      <div class="ver">版本 __APP_VERSION__ · 免费 · 不联网 · 不上传</div>
+    </div>
+    <div class="spacer"></div>
+    <button id="exitBtn" class="danger-outline">退出软件</button>
+  </header>
+
+  <div id="msg" class="msg"></div>
+
+  <div class="card">
+    <h2>第一步：选一个文件夹扫描</h2>
+    <p class="hint">先扫「下载」最划算，那里最容易堆重复文件和旧安装包。不要扫整个 C 盘。</p>
+    <div class="row" id="shortcuts"></div>
+    <div class="row" style="margin-top:12px">
+      <input type="text" id="pathInput" placeholder="或者把文件夹路径粘贴到这里，例如 D:\照片">
+      <button id="browseBtn">浏览…</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <label class="opt">大文件超过
+        <select id="largeMB">
+          <option value="50">50 MB</option>
+          <option value="100" selected>100 MB</option>
+          <option value="500">500 MB</option>
+          <option value="1024">1 GB</option>
+        </select>
+      </label>
+      <label class="opt">旧安装包超过
+        <select id="oldDays">
+          <option value="90">90 天</option>
+          <option value="180" selected>180 天</option>
+          <option value="365">365 天</option>
+        </select>
+      </label>
+      <button id="scanBtn" class="primary">开始扫描</button>
+      <button id="cancelBtn" style="display:none">取消扫描</button>
+    </div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="bar"><div id="progressBar"></div></div>
+      <div class="progress-text" id="progressText"></div>
+    </div>
+    <div class="safe">
+      安全规则：这个软件<b>永远不直接删除文件</b>，也不清理注册表。勾选的文件只会移到所选文件夹里的
+      「<b>链行待删</b>」文件夹，原来的位置会空出来；确认不要了，再自己删掉「链行待删」才真正腾出空间。
+      删之前随时可以点下面的「恢复上次移动」把文件放回原位。系统文件夹、链接文件会自动跳过。
+    </div>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none">
+    <h2>第二步：看清单，勾选要移走的</h2>
+    <div class="summary" id="summary"></div>
+    <p class="hint">普通重复文件已帮你每组留一份、其余自动勾选；疑似软件自己的文件（在软件文件夹里、程序或组件）不会自动勾选，移走软件可能打不开，要移走请自己确认后勾。每组至少留一份没勾选的。大文件和旧安装包不会自动勾选，要移走自己勾。「全选当前类别」也不会勾疑似软件自己的文件。</p>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-filter="all">全部</button>
+      <button class="tab" data-filter="duplicate">重复文件</button>
+      <button class="tab" data-filter="large">大文件</button>
+      <button class="tab" data-filter="installer">旧安装包</button>
+    </div>
+    <div class="row">
+      <button id="selectVisibleBtn">全选当前类别</button>
+      <button id="clearBtn">取消全选</button>
+    </div>
+    <div id="list"></div>
+    <div id="scanErrors"></div>
+  </div>
+
+  <div class="card" id="lastMoveCard">
+    <h2>上次移动</h2>
+    <p class="hint" id="lastMoveText">还没有移动记录。</p>
+    <div class="row">
+      <button id="restoreBtn" disabled>恢复上次移动</button>
+      <button id="openTrashBtn" disabled>打开「链行待删」文件夹</button>
+    </div>
+    <p class="hint">确认待删里的文件都不要了，就打开「链行待删」文件夹，把它整个删掉，空间才真正腾出来。删掉之后就恢复不了了。</p>
+  </div>
+</div>
+
+<div class="footer" id="footer">
+  <div class="footer-inner">
+    <div class="sel" id="selText">还没勾选</div>
+    <button id="moveBtn" class="primary" disabled>移到「链行待删」</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3>确认移动</h3>
+    <p id="modalText"></p>
+    <div class="row">
+      <button id="modalCancel">先不移动</button>
+      <button id="modalOk" class="primary">确认移动</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOKEN = "__CLEANER_TOKEN__";
+const $ = id => document.getElementById(id);
+let state = { shortcuts: [], lastMove: null };
+let scanId = 0, result = null, filter = "all";
+let checked = new Set();
+let pollTimer = null;
+let scanning = false;
+let hasScanState = false; // 面板上是否留着上一次扫描的进度/清单
+
+async function api(path, body) {
+  const opt = { method: body === undefined ? "GET" : "POST", headers: { "X-Cleaner-Token": TOKEN } };
+  if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const resp = await fetch(path, opt);
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || "出错了，请刷新面板再试");
+  return data;
+}
+function showMsg(text, ok) {
+  const m = $("msg");
+  m.textContent = text;
+  m.className = "msg " + (ok ? "ok" : "err");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function hideMsg() { $("msg").className = "msg"; $("msg").textContent = ""; }
+function fmtSize(n) {
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + " MB";
+  return (n / 1024 / 1024 / 1024).toFixed(2) + " GB";
+}
+function fmtDate(s) {
+  const d = new Date(s);
+  const p = x => String(x).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// 换了文件夹（点快捷标签、浏览选新文件夹、粘贴新路径）就把上一次的
+// 进度条清零、旧清单和已选清掉，并明说还没扫描，不能留着绿色进度误导。
+function resetScanView(promptText) {
+  result = null;
+  scanId = 0;
+  checked = new Set();
+  filter = "all";
+  document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x.dataset.filter === "all"));
+  $("resultCard").style.display = "none";
+  $("footer").style.display = "none";
+  $("summary").innerHTML = "";
+  $("list").innerHTML = "";
+  $("scanErrors").innerHTML = "";
+  $("selText").textContent = "还没勾选要移走的文件";
+  $("moveBtn").disabled = true;
+  $("progressWrap").style.display = "block";
+  $("progressBar").style.width = "0%";
+  $("progressText").textContent = promptText;
+  hasScanState = true;
+}
+function setFolderControlsEnabled(enabled) {
+  document.querySelectorAll(".shortcut").forEach(x => x.disabled = !enabled);
+  $("browseBtn").disabled = !enabled;
+  $("pathInput").disabled = !enabled;
+  $("largeMB").disabled = !enabled;
+  $("oldDays").disabled = !enabled;
+}
+
+async function loadState() {
+  state = await api("/api/state");
+  const box = $("shortcuts");
+  box.innerHTML = "";
+  for (const s of state.shortcuts || []) {
+    const b = document.createElement("button");
+    b.className = "shortcut";
+    b.textContent = s.label;
+    b.title = s.path;
+    b.onclick = () => {
+      if (scanning) return;
+      $("pathInput").value = s.path;
+      document.querySelectorAll(".shortcut").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      hideMsg();
+      resetScanView("已选「" + s.label + "」，还没扫描。点「开始扫描」看这个文件夹里有什么。");
+    };
+    box.appendChild(b);
+  }
+  renderLastMove();
+}
+function renderLastMove() {
+  const lm = state.lastMove;
+  const has = lm && lm.hasRecord;
+  $("restoreBtn").disabled = !(has && lm.movedCount > 0);
+  $("openTrashBtn").disabled = !has;
+  if (!has) { $("lastMoveText").textContent = "还没有移动记录。"; return; }
+  if (lm.movedCount > 0) {
+    $("lastMoveText").textContent = "上次从「" + lm.root + "」移走了 " + lm.movedCount + " 个文件（" + fmtSize(lm.movedBytes) + "），现在在「" + lm.trashDir + "」里，可以恢复回原位。";
+  } else {
+    $("lastMoveText").textContent = "上次移动的文件已经全部恢复回原位了。";
+  }
+}
+
+$("browseBtn").onclick = async () => {
+  if (scanning) return;
+  try {
+    const d = await api("/api/pick-folder", {});
+    if (d.path) {
+      $("pathInput").value = d.path;
+      document.querySelectorAll(".shortcut").forEach(x => x.classList.remove("active"));
+      hideMsg();
+      resetScanView("已选文件夹「" + d.path + "」，还没扫描。点「开始扫描」看这个文件夹里有什么。");
+    }
+  } catch (e) { showMsg(e.message, false); }
+};
+// 粘贴或改了路径，旧清单就作废：清零进度、清掉旧清单，明说还没扫描。
+$("pathInput").addEventListener("input", () => {
+  if (scanning) return;
+  document.querySelectorAll(".shortcut").forEach(x => x.classList.remove("active"));
+  if (result || hasScanState) {
+    resetScanView("路径改了，还没扫描。点「开始扫描」看这个文件夹里有什么。");
+  }
+});
+
+$("scanBtn").onclick = async () => {
+  hideMsg();
+  const path = $("pathInput").value.trim();
+  if (!path) { showMsg("先点上面的「下载」或「桌面」，或者把文件夹路径粘贴到输入框里。", false); return; }
+  try {
+    const d = await api("/api/scan", { path, largeMB: Number($("largeMB").value), oldDays: Number($("oldDays").value) });
+    scanId = d.scanId;
+    scanning = true;
+    setFolderControlsEnabled(false);
+    result = null; checked = new Set();
+    $("resultCard").style.display = "none";
+    $("footer").style.display = "none";
+    $("scanBtn").disabled = true;
+    $("cancelBtn").style.display = "";
+    $("progressWrap").style.display = "block";
+    $("progressBar").style.width = "5%";
+    $("progressText").textContent = "正在扫描「" + d.root + "」…";
+    pollTimer = setInterval(pollStatus, 500);
+    pollStatus();
+  } catch (e) { scanning = false; setFolderControlsEnabled(true); showMsg(e.message, false); }
+};
+$("cancelBtn").onclick = async () => { try { await api("/api/scan/cancel", {}); } catch (e) {} };
+
+async function pollStatus() {
+  let s;
+  try { s = await api("/api/scan/status"); } catch (e) { return; }
+  const p = s.progress || {};
+  if (s.scanning) {
+    if (p.phase === "hashing" && p.hashTotal > 0) {
+      $("progressBar").style.width = Math.round(50 + 50 * p.hashed / p.hashTotal) + "%";
+      $("progressText").textContent = "正在核对重复文件 " + p.hashed + " / " + p.hashTotal + (p.current ? "：" + p.current : "");
+    } else {
+      $("progressBar").style.width = "30%";
+      $("progressText").textContent = "已扫 " + (p.files || 0) + " 个文件（" + fmtSize(p.bytes || 0) + "）" + (p.current ? "，正在看：" + p.current : "");
+    }
+    return;
+  }
+  clearInterval(pollTimer);
+  scanning = false;
+  setFolderControlsEnabled(true);
+  $("scanBtn").disabled = false;
+  $("cancelBtn").style.display = "none";
+  if (s.error) {
+    $("progressWrap").style.display = "none";
+    showMsg("扫描没完成：" + s.error, false);
+    return;
+  }
+  if (s.result && s.result.cancelled) {
+    hasScanState = true;
+    $("progressBar").style.width = "0%";
+    $("progressText").textContent = "已取消扫描，没有动任何文件。";
+    return;
+  }
+  if (s.result) {
+    scanId = s.scanId;
+    result = s.result;
+    hasScanState = true;
+    $("progressBar").style.width = "100%";
+    $("progressText").textContent = "扫描完成：一共看了 " + result.stats.filesScanned + " 个文件（" + fmtSize(result.stats.totalBytes) + "）" +
+      (result.stats.skipped ? "，跳过 " + result.stats.skipped + " 处系统目录/链接" : "") + "。";
+    checked = new Set(result.items.filter(i => i.checked).map(i => i.id));
+    renderResult();
+  }
+}
+
+function visibleItems() {
+  if (!result) return [];
+  if (filter === "all") return result.items;
+  return result.items.filter(i => i.categories.includes(filter));
+}
+function renderResult() {
+  $("resultCard").style.display = "block";
+  $("footer").style.display = "block";
+  const r = result;
+  $("summary").innerHTML =
+    "扫的是「" + esc(r.root) + "」。<br>" +
+    "重复文件 <b>" + r.dupGroups + " 组</b>，多余的份一共 <b>" + fmtSize(r.dupExtraBytes) + "</b>，其中已自动勾选 <b>" + fmtSize(r.dupAutoBytes || 0) + "</b>" +
+    (r.dupNoAutoGroups ? "；有 <b>" + r.dupNoAutoGroups + " 组</b>疑似软件自己的文件或分布在不同文件夹，<b>没有自动勾选</b>" : "") + "；" +
+    "大文件 <b>" + r.largeCount + " 个</b>（" + fmtSize(r.largeBytes) + "）；" +
+    "旧安装包 <b>" + r.installerCount + " 个</b>（" + fmtSize(r.installerBytes) + "）。";
+  renderList();
+  const errBox = $("scanErrors");
+  if (r.errors && r.errors.length) {
+    errBox.innerHTML = "<div class='group-title'>有 " + r.errors.length + " 处没扫到（不影响其他结果）</div>" +
+      "<div class='errors'>" + r.errors.slice(0, 50).map(e => esc(e.path) + "：" + esc(e.msg)).join("<br>") + "</div>";
+  } else errBox.innerHTML = "";
+}
+function badges(it) {
+  let h = "";
+  if (it.dupGroup > 0) h += it.keep ? "<span class='badge keep'>保留这一份</span>" : "<span class='badge dup'>重复</span>";
+  if (it.noAutoCheck) h += "<span class='badge noauto'>不自动勾选</span>";
+  if (it.categories.includes("large")) h += "<span class='badge large'>大文件</span>";
+  if (it.categories.includes("installer")) h += "<span class='badge inst'>旧安装包</span>";
+  return h;
+}
+function renderList() {
+  const items = visibleItems();
+  const box = $("list");
+  if (!items.length) {
+    box.innerHTML = "<div class='empty'>这一类没有找到，很干净。</div>";
+    updateFooter();
+    return;
+  }
+  let html = "", lastGroup = -1;
+  for (const it of items) {
+    if (it.dupGroup > 0 && it.dupGroup !== lastGroup && (filter === "all" || filter === "duplicate")) {
+      const group = result.items.filter(x => x.dupGroup === it.dupGroup);
+      html += "<div class='group-title'>重复组 " + it.dupGroup + "：共 " + group.length + " 份，每份 " + fmtSize(it.size) +
+        (it.noAutoCheck && it.dupNote ? "。" + esc(it.dupNote) : "") + "</div>";
+      lastGroup = it.dupGroup;
+    }
+    html += "<div class='item'>" +
+      "<input type='checkbox' data-id='" + it.id + "'" + (checked.has(it.id) ? " checked" : "") + ">" +
+      "<div class='main'><div class='name'>" + esc(it.name) + badges(it) + "</div>" +
+      "<div class='meta'>位置：" + esc(it.dir) + " · 修改时间：" + fmtDate(it.modTime) + "</div></div>" +
+      "<div class='size'>" + fmtSize(it.size) + "</div></div>";
+  }
+  box.innerHTML = html;
+  box.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.onchange = () => {
+      if (cb.checked) checked.add(cb.dataset.id); else checked.delete(cb.dataset.id);
+      updateFooter();
+    };
+  });
+  updateFooter();
+}
+function selectedItems() {
+  if (!result) return [];
+  return result.items.filter(i => checked.has(i.id));
+}
+function updateFooter() {
+  const sel = selectedItems();
+  const bytes = sel.reduce((a, i) => a + i.size, 0);
+  $("selText").innerHTML = sel.length
+    ? "已选 <b>" + sel.length + " 个</b>，一共 <b>" + fmtSize(bytes) + "</b>。移到「链行待删」后确认不要了，再删掉待删文件夹才真正腾出这些空间。"
+    : "还没勾选要移走的文件";
+  $("moveBtn").disabled = sel.length === 0;
+}
+document.querySelectorAll("#tabs .tab").forEach(t => {
+  t.onclick = () => {
+    filter = t.dataset.filter;
+    document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x === t));
+    renderList();
+  };
+});
+$("selectVisibleBtn").onclick = () => {
+  // 全选也不勾疑似软件自己的文件，免得误点一下选走几百个软件文件。
+  for (const it of visibleItems()) if (!it.keep && !it.noAutoCheck) checked.add(it.id);
+  renderList();
+};
+$("clearBtn").onclick = () => { checked = new Set(); renderList(); };
+
+$("moveBtn").onclick = () => {
+  const sel = selectedItems();
+  if (!sel.length || !result) return;
+  const bytes = sel.reduce((a, i) => a + i.size, 0);
+  $("modalText").textContent =
+    "把勾选的 " + sel.length + " 个文件（一共 " + fmtSize(bytes) + "）移到「" + result.root + "\\链行待删」里。" +
+    "不是删除：原位置会空出来，文件在待删里随时可以恢复。确认不要了，再自己删掉「链行待删」文件夹才真正腾出空间。";
+  $("modalBg").style.display = "block";
+};
+$("modalCancel").onclick = () => { $("modalBg").style.display = "none"; };
+$("modalOk").onclick = async () => {
+  $("modalBg").style.display = "none";
+  $("moveBtn").disabled = true;
+  try {
+    const d = await api("/api/move", { scanId, ids: [...checked] });
+    const rep = d.report;
+    state.lastMove = d.lastMove;
+    renderLastMove();
+    resetScanView("清单已失效，还没重新扫描。想再看这个文件夹，点「开始扫描」。");
+    let text = "移动完成：" + rep.movedCount + " 个文件（" + fmtSize(rep.movedBytes) + "）已移到「" + rep.trashDir + "」。\n" +
+      "确认都不要了，就点下面「打开「链行待删」文件夹」，把待删文件夹删掉才真正腾出空间；想反悔点「恢复上次移动」。";
+    if (rep.failed && rep.failed.length) {
+      text += "\n有 " + rep.failed.length + " 个没移成，还在原地：\n" + rep.failed.map(f => f.rel + "：" + f.error).join("\n");
+    }
+    showMsg(text, true);
+  } catch (e) {
+    showMsg(e.message, false);
+    updateFooter();
+  }
+};
+
+$("restoreBtn").onclick = async () => {
+  try {
+    const d = await api("/api/restore", {});
+    state.lastMove = d.lastMove;
+    renderLastMove();
+    const rep = d.report;
+    resetScanView("清单已失效，还没重新扫描。想再看这个文件夹，点「开始扫描」。");
+    let text = "恢复完成：" + rep.restoredCount + " 个文件（" + fmtSize(rep.restoredBytes) + "）已放回原位。";
+    if (rep.failed && rep.failed.length) {
+      text += "\n有 " + rep.failed.length + " 个没恢复成，还留在待删里：\n" + rep.failed.map(f => f.rel + "：" + f.error).join("\n");
+    }
+    showMsg(text, rep.failed.length === 0);
+  } catch (e) { showMsg(e.message, false); }
+};
+$("openTrashBtn").onclick = async () => {
+  try { await api("/api/open-trash", {}); } catch (e) { showMsg(e.message, false); }
+};
+$("exitBtn").onclick = async () => {
+  try { await api("/api/exit", {}); } catch (e) {}
+  document.body.innerHTML = "<div style='max-width:640px;margin:80px auto;font-family:Microsoft YaHei,sans-serif;font-size:18px;line-height:1.8;text-align:center'>链行电脑清理助手已退出，这个页面可以关掉了。<br>下次双击软件图标重新打开。</div>";
+};
+
+loadState().catch(e => showMsg(e.message, false));
+</script>
+</body>
+</html>
